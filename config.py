@@ -12,4 +12,4 @@ class Config:
     FILE_TTL = int(os.getenv('FILE_TTL', 3600))
     CONVERSION_TIMEOUT = int(os.getenv('CONVERSION_TIMEOUT', 120))
     MAX_JOBS = int(os.getenv('MAX_JOBS', 2))
-    LIBREOFFICE_PATH = os.getenv('LIBREOFFICE_PATH', 'soffice')
+    LIBREOFFICE_PATH = os.getenv('LIBREOFFICE_PATH', '').strip()

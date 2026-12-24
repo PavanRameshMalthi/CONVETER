@@ -14,7 +14,7 @@ services:
       FILE_TTL: ${FILE_TTL:-3600}
       CONVERSION_TIMEOUT: ${CONVERSION_TIMEOUT:-120}
       MAX_JOBS: ${MAX_JOBS:-2}
-      LIBREOFFICE_PATH: soffice
+      LIBREOFFICE_PATH: ${LIBREOFFICE_PATH:-}
     volumes:
       - conversion-data:/app/storage
     healthcheck:

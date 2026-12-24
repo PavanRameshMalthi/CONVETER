@@ -56,7 +56,7 @@ sudo apt-get update
 sudo apt-get install libreoffice-writer libreoffice-impress
 ~~~
 
-On Windows, install LibreOffice from its official distribution. If the executable is not on the command path, set its location before starting ConvertHub
+On Windows, install LibreOffice from its official distribution. Standard Windows, Linux and macOS installation locations are detected automatically, followed by the system PATH. To select a specific installation, set its executable location before starting ConvertHub
 
 ~~~powershell
 $env:LIBREOFFICE_PATH = "C:\Program Files\LibreOffice\program\soffice.exe"
@@ -77,7 +77,7 @@ Set environment variables before starting the app. The defaults are listed in .e
 | FILE_TTL | 3600 | Retention period in seconds |
 | CONVERSION_TIMEOUT | 120 | LibreOffice process timeout in seconds |
 | MAX_JOBS | 2 | Concurrent background jobs |
-| LIBREOFFICE_PATH | soffice | LibreOffice executable |
+| LIBREOFFICE_PATH | Empty (automatic detection) | Optional LibreOffice executable path or command |
 
 ## Application behavior
 
@@ -130,7 +130,7 @@ Open http://127.0.0.1:5000. Stop the service with
 docker compose -f deployment/docker-compose.yml down
 ~~~
 
-The container includes LibreOffice and runs Gunicorn with one worker and multiple threads. Compose uses a named volume for temporary storage. The job registry is in memory, so multiple workers or replicas require a shared job system.
+The container includes LibreOffice Writer and Impress and runs Gunicorn with one worker and multiple threads. Compose uses a named volume for temporary storage. The job registry is in memory, so multiple workers or replicas require a shared job system. Set LIBREOFFICE_PATH in the container environment only if the container uses a nonstandard installation path.
 
 The application is intended for local evaluation. A public deployment requires a separate assessment of the requested cybersecurity controls. Container builds and hosted deployment have not been verified in this workspace.
 

@@ -1,11 +1,10 @@
 import io
-import shutil
 
 import pymupdf
 import pytest
 from docx import Document
 
-from backend.converters.office import office_convert
+from backend.converters.office import find_libreoffice, office_convert
 from conftest import convert, download, upload
 
 
@@ -14,7 +13,7 @@ from conftest import convert, download, upload
     ('slides', 'pptx', 'pdf'), ('slides', 'ppt', 'pdf'),
 ])
 def test_office_conversions(app, client, tmp_path, family, source, target):
-    if not shutil.which(app.config['LIBREOFFICE_PATH']):
+    if not find_libreoffice(app.config):
         pytest.skip('LibreOffice is not installed')
     if family == 'word':
         base = tmp_path / 'base.docx'

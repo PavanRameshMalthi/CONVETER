@@ -1,8 +1,8 @@
 import mimetypes
-import shutil
 
 from flask import Blueprint, Response, current_app, jsonify, request, send_file
 from . import formats
+from .converters.office import find_libreoffice
 
 api = Blueprint('api', __name__, url_prefix='/api')
 
@@ -18,7 +18,7 @@ def error(message, status=400):
 @api.get('/health')
 def health():
     config = current_app.config
-    return jsonify(status='ok', office=bool(shutil.which(config['LIBREOFFICE_PATH'])),
+    return jsonify(status='ok', office=bool(find_libreoffice(config)),
                    limits=dict(file=config['MAX_FILE_SIZE'], batch=config['MAX_BATCH_SIZE'],
                                count=config['MAX_FILES_PER_BATCH']))
 
