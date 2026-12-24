@@ -1,0 +1,7 @@
+Flask>=3.1,<4
+Pillow>=11,<14
+PyMuPDF>=1.26,<3
+pypdf>=7.4,<8
+python-docx>=1.1,<2
+pytest>=8,<10
+gunicorn>=23,<24; platform_system != "Windows"

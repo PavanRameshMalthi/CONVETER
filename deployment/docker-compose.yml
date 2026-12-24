@@ -1,0 +1,26 @@
+services:
+  converthub:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    ports:
+      - "127.0.0.1:5000:8000"
+    environment:
+      STORAGE_PATH: /app/storage
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-10485760}
+      MAX_FILES_PER_BATCH: ${MAX_FILES_PER_BATCH:-50}
+      MAX_BATCH_SIZE: ${MAX_BATCH_SIZE:-104857600}
+      CLEANUP_INTERVAL: ${CLEANUP_INTERVAL:-300}
+      FILE_TTL: ${FILE_TTL:-3600}
+      CONVERSION_TIMEOUT: ${CONVERSION_TIMEOUT:-120}
+      MAX_JOBS: ${MAX_JOBS:-2}
+      LIBREOFFICE_PATH: soffice
+    volumes:
+      - conversion-data:/app/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+volumes:
+  conversion-data:

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ConvertHub — File Conversion Toolkit</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <script>
+    (() => {
+      const saved = localStorage.getItem('converthub-theme');
+      document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="nav-inner">
+      <a class="brand" href="#home" aria-label="ConvertHub home">
+        <span class="brand-mark" data-icon="brand"></span><span>ConvertHub<span class="brand-period">.</span></span>
+      </a>
+      <nav id="navigation" aria-label="Main navigation">
+        <a class="nav-link active" href="#home">Home</a>
+        <a class="nav-link" href="#conversion">Convert</a>
+        <a class="nav-link" href="#editing">Edit</a>
+        <a class="nav-link" href="#workspace">Workspace</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-button" aria-label="Switch theme" title="Switch theme"></button>
+        <button id="menu-toggle" class="icon-button menu-toggle" aria-label="Toggle navigation" aria-expanded="false" data-icon="menu"></button>
+      </div>
+    </div>
+  </header>
+  <main class="page" id="home">
+    <section id="conversion" class="conversion-section" aria-labelledby="hero-title">
+    <div class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> File conversion toolkit</div>
+        <h1 id="hero-title">Convert Your Files<span class="heading-dot">.</span></h1>
+        <p class="hero-description">Convert images, documents, presentations, and PDFs quickly and securely.</p>
+        <div class="search-wrap">
+          <div class="search-field">
+            <span data-icon="search"></span>
+            <input id="search" type="search" placeholder="Search conversions, e.g. PNG to JPG" autocomplete="off" aria-label="Search conversions" aria-controls="search-results" aria-expanded="false">
+            <kbd>/</kbd>
+          </div>
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+      </div>
+      <div class="drop-shell" id="drop-zone">
+        <div class="drop-inner">
+          <span class="upload-icon" data-icon="upload"></span>
+          <h2>Drag &amp; Drop your files here</h2>
+          <p>or browse files from your device</p>
+          <button class="primary-button browse-files" id="choose-files"><span data-icon="upload"></span> <span class="browse-label">Browse Files</span></button>
+          <small id="upload-limit">Up to 10 MB per file · 50 files per batch</small>
+        </div>
+      </div>
+      <input type="file" id="file-input" multiple hidden>
+    </div>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <section id="categories" class="section">
+      <div class="section-heading">
+        <div><div class="section-kicker">FILE CONVERSION</div><h2>Conversion categories</h2></div>
+      </div>
+      <div class="category-grid" id="category-grid"></div>
+    </section>
+    </section>
+    <section id="editing" class="editing-section">
+      <div class="section-heading">
+        <div><div class="section-kicker">FILE EDITING</div><h2>Edit Your Files</h2>
+          <p class="muted">Make quick changes to your images and PDF documents with simple tools.</p></div>
+      </div>
+      <div id="editing-grid" class="editing-grid"></div>
+    </section>
+    <section id="workspace" class="section workspace-section">
+      <div class="section-heading">
+        <div><div class="section-kicker">CONVERSION STUDIO</div><h2>Workspace</h2></div>
+        <button id="add-files" class="secondary-button"><span data-icon="plus"></span> Add files</button>
+      </div>
+      <div id="workspace-body" class="workspace-body">
+        <div class="empty-state"><span class="empty-icon" data-icon="layers"></span><h3>No files selected</h3><p>Choose a conversion above or upload files to get started.</p></div>
+      </div>
+      <div id="job-output" class="workspace-body section" aria-live="polite" hidden></div>
+    </section>
+  </main>
+  <script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>

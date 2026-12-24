@@ -1,0 +1,11 @@
+.venv/
+.uv-cache/
+.pdf-deps/
+.test-tmp/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+storage/
+node_modules/
+*.log
