@@ -3,6 +3,10 @@ const paths = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 6 6"/>',
+  resize_image: '<path d="M9 9 3 3m0 5V3h5M15 9l6-6m-5 0h5v5M9 15l-6 6m0-5v5h5m7-6 6 6m-5 0h5v-5"/>',
+  compress_image: '<path d="m3 3 6 6M4 9h5V4m12-1-6 6m0-5v5h5M3 21l6-6m-5 0h5v5m12 1-6-6m0 5v-5h5"/>',
+  rotate_image: '<path d="M20 4v7h-7m7-1a8 8 0 1 0-2 8"/>',
+  quality_image: '<rect x="3" y="5" width="13" height="14" rx="2"/><circle cx="7.5" cy="9.5" r="1.3"/><path d="m4 17 4-4 3 3 2-3 3 4m3-12v4m0 4v6m3-14v9m0 4v1m-4-10h2m1 5h2"/>',
   pdf: '<path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M8 16c3-3 4-6 3-6-2 0 0 6 5 6 2 0-3-2-8 0Z"/>',
   merge: '<path d="M4 5h5v5H4zM15 5h5v5h-5zM6.5 10v3l5.5 4m5.5-7v3L12 17m0 0v4m-3-3 3 3 3-3"/>',
   split: '<path d="M12 21v-7m0 0-6-6V3m6 11 6-6V3M3 6l3-3 3 3m6 0 3-3 3 3"/>',
@@ -27,8 +31,8 @@ const paths = {
   check: '<path d="m4 12 5 5L20 6"/>',
   grip: '<path d="M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1"/>'
 };
-export function icon(name, size = 20) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.document}</svg>`;
+export function icon(name, size = 20, strokeWidth = 1.7) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.document}</svg>`;
 }
 export function hydrate(root = document) {
   root.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });

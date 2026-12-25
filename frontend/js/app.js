@@ -211,7 +211,9 @@ function renderEditing() {
         copy.append(node('strong','',editNames[action]),node('small','',pdfToolHelp[action]));
         item.append(mark,copy); list.append(item);
       } else {
-        list.append(button(editNames[action] + ' →', () => chooseTool(tool), 'edit-tool'));
+        const item = button('',() => chooseTool(tool),'edit-tool image-edit-tool');
+        const mark = node('span','image-tool-icon'); mark.innerHTML = icon(action,24,1.9);
+        item.append(mark,node('span','image-tool-name',editNames[action])); list.append(item);
       }
     });
     card.append(list); grid.append(card);

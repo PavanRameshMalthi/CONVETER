@@ -109,6 +109,11 @@ kbd { display: grid; place-items: center; width: 23px; height: 23px; border: 1px
 .edit-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .edit-tool { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 10px; text-align: left; font-size: 13px; }
 .edit-tool:hover { background: var(--soft); }
+.image-edit-tool { display: flex; align-items: center; gap: 10px; min-width: 0; transition: background .16s, border-color .16s; }
+.image-edit-tool:hover { border-color: var(--muted); }
+.image-tool-icon { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; color: var(--text); }
+.image-tool-icon svg { width: 24px; height: 24px; }
+.image-tool-name { min-width: 0; }
 .pdf-edit-tool { display: flex; align-items: flex-start; gap: 9px; min-width: 0; border-radius: 11px; transition: background .16s, border-color .16s, transform .16s; }
 .pdf-edit-tool:hover { border-color: var(--muted); transform: translateY(-1px); }
 .pdf-tool-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--soft); color: var(--text); }
