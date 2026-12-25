@@ -23,9 +23,7 @@ Word and presentation conversions use LibreOffice. TXT to PDF runs locally. Offi
 
 Image tools resize by dimensions or percentage, rotate by 90, 180 or 270 degrees, optimize file size and adjust JPG or WEBP quality. PNG optimization is lossless. Compression results show the actual size change.
 
-PDF tools merge files in the selected order, split by page ranges, extract pages, rearrange pages, rotate selected or all pages, and optimize content streams at three compression levels. Page numbers start at one. Split ranges use semicolons, for example 1-3;4-6.
-
-PDF password tools are unavailable. Encrypted PDFs are currently unsupported.
+PDF tools merge files in the selected order, split by page ranges, extract pages, rearrange pages, rotate selected or all pages, optimize content streams at three compression levels, lock PDFs with AES-256 passwords, and unlock password-protected PDFs using the correct password. Page numbers start at one. Split ranges use semicolons, for example 1-3;4-6.
 
 ## Installation
 
@@ -101,7 +99,7 @@ Uploads are removed after the job finishes. Downloaded results are removed after
 | GET | /api/preview/{id} | Preview an upload or result |
 | GET | /api/download/{id} | Download a result |
 
-The default action is convert. Image actions are resize_image, compress_image, rotate_image and quality_image. PDF actions are merge, split, extract, rearrange, rotate and compress.
+The default action is convert. Image actions are resize_image, compress_image, rotate_image and quality_image. PDF actions are merge, split, extract, rearrange, rotate, compress, lock and unlock.
 
 ## Tests
 

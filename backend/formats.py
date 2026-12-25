@@ -18,7 +18,7 @@ CATEGORIES = {
     'presentation': ('pptx', 'ppt'),
 }
 IMAGE_ACTIONS = ('resize_image', 'compress_image', 'rotate_image', 'quality_image')
-PDF_ACTIONS = ('merge', 'split', 'extract', 'rearrange', 'rotate', 'compress')
+PDF_ACTIONS = ('merge', 'split', 'extract', 'rearrange', 'rotate', 'compress', 'lock', 'unlock')
 
 
 def category(ext):

@@ -12,7 +12,18 @@ const categories = [
 const editNames = {
   resize_image:'Resize Image', compress_image:'Compress Image', rotate_image:'Rotate Image',
   quality_image:'Change Image Quality', merge:'Merge PDF', split:'Split PDF',
-  extract:'Extract PDF Pages', rearrange:'Rearrange PDF Pages', rotate:'Rotate PDF Pages', compress:'Compress PDF'
+  extract:'Extract PDF Pages', rearrange:'Rearrange PDF Pages', rotate:'Rotate PDF Pages', compress:'Compress PDF',
+  lock:'Lock PDF', unlock:'Unlock PDF'
+};
+const pdfToolHelp = {
+  merge:'Combine PDFs in the order shown.',
+  split:'Create a PDF for each page range, such as 1-3;4-6.',
+  extract:'Choose pages or ranges, such as 1,3-5.',
+  rearrange:'Enter every page once in the desired order, such as 3,1,2.',
+  rotate:'Rotate selected pages or leave the page field blank to rotate all.',
+  compress:'Optimize PDF contents without reducing image quality. Already optimized files may stay the same size.',
+  lock:'Protect your PDF document with a password.',
+  unlock:'Remove PDF password protection using the correct password.'
 };
 let groups = {}, allTools = [], imageTools = [], pdfTools = [];
 function canonical(ext) { return ext === 'jpeg' ? 'jpg' : ext; }
@@ -82,7 +93,8 @@ function renderResults() {
   panel.hidden = !state.results.size;
   if (!state.results.size) return;
   const heading = node('div','section-heading');
-  heading.append(node('h3','','Conversion results'), button('Clear results',resetResults));
+  const action = state.results.values().next().value.action;
+  heading.append(node('h3','',editNames[action] ? editNames[action] + ' completed' : 'Conversion results'), button('Clear results',resetResults));
   panel.append(heading);
   for (const result of state.results.values()) {
     const row = node('div','result-row');
@@ -192,7 +204,15 @@ function renderEditing() {
     const list = node('div','edit-tools');
     actions.forEach(action => {
       const tool = {action,from:group === 'image' ? 'png' : 'pdf',to:null};
-      list.append(button(editNames[action] + ' →', () => chooseTool(tool), 'edit-tool'));
+      if (group === 'pdf') {
+        const item = button('',() => chooseTool(tool),'edit-tool pdf-edit-tool');
+        const mark = node('span','pdf-tool-icon'); mark.innerHTML = icon(action,20);
+        const copy = node('span','pdf-tool-copy');
+        copy.append(node('strong','',editNames[action]),node('small','',pdfToolHelp[action]));
+        item.append(mark,copy); list.append(item);
+      } else {
+        list.append(button(editNames[action] + ' →', () => chooseTool(tool), 'edit-tool'));
+      }
     });
     card.append(list); grid.append(card);
   }
@@ -241,6 +261,9 @@ async function addFiles(files) {
   if (!group || exts.some(e => groupFor(e) !== group)) return notice('Choose supported files from one category.');
   if (state.tool && state.tool.action !== 'convert' && groupFor(state.tool.from) !== group)
     return notice('Choose files for the selected editing tool.');
+  if (state.tool && pdfToolHelp[state.tool.action] && state.tool.action !== 'merge' &&
+      state.files.length + incoming.length > 1)
+    return notice('This PDF tool accepts one file at a time. Remove the current file first.');
   if (state.files.length && state.files[0].category !== group) return notice('Clear the current files before adding a different category.');
   if (incoming.some(f => f.size > state.limits.file)) return notice('A file exceeds the per-file size limit.');
   if (state.files.length + incoming.length > state.limits.count ||
@@ -257,7 +280,9 @@ async function addFiles(files) {
     const response = await upload(incoming);
     response.files.forEach((record,i) => state.files.push({...record, file:incoming[i]}));
     state.consumed = false;
-    if (!state.tool || groupFor(state.tool.from) !== group || (state.tool.action === 'convert' && !commonOutputs().includes(state.format))) {
+    if (!state.tool && state.files.length === 1 && group === 'pdf' && state.files[0].details?.encrypted) {
+      state.tool = {action:'unlock',from:'pdf',to:null}; state.format = null;
+    } else if (!state.tool || groupFor(state.tool.from) !== group || (state.tool.action === 'convert' && !commonOutputs().includes(state.format))) {
       state.tool = null; state.format = commonOutputs()[0] || null;
     }
     renderWorkspace(); $('#workspace').scrollIntoView({behavior:'smooth'});
@@ -452,15 +477,48 @@ function input(name, type, value, placeholder='') {
 function check(name,label,checked) {
   const l = node('label','check'); const i = input(name,'checkbox',''); i.checked = checked; l.append(i,document.createTextNode(label)); return l;
 }
+let passwordFieldId = 0;
+function passwordField(labelText, name, autocomplete, placeholder, maxLength = null) {
+  const id = 'pw-field-' + (++passwordFieldId);
+  const outer = node('div','field-label');
+  const lbl = node('label','',labelText);
+  lbl.htmlFor = id;
+  const wrap = node('div','password-field');
+  const fieldInput = input(name,'password','',placeholder);
+  fieldInput.id = id;
+  fieldInput.autocomplete = autocomplete;
+  fieldInput.required = true;
+  fieldInput.dataset.passwordInput = 'true';
+  if (maxLength) fieldInput.maxLength = maxLength;
+  const toggle = node('button','password-toggle');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-label','Show password');
+  toggle.setAttribute('aria-pressed','false');
+  toggle.innerHTML = icon('eye',18);
+  toggle.onclick = () => {
+    const show = fieldInput.type === 'password';
+    fieldInput.type = show ? 'text' : 'password';
+    toggle.setAttribute('aria-label',show ? 'Hide password' : 'Show password');
+    toggle.setAttribute('aria-pressed',String(show));
+    toggle.innerHTML = icon(show ? 'eyeOff' : 'eye',18);
+  };
+  wrap.append(fieldInput,toggle);
+  outer.append(lbl,wrap);
+  return {field: outer, input: fieldInput};
+}
 function renderWorkspace() {
   closeConversionPicker();
+  const fileInput = $('#file-input');
+  const pdfAction = state.tool && pdfToolHelp[state.tool.action] ? state.tool.action : null;
+  fileInput.accept = pdfAction ? '.pdf,application/pdf' : '';
+  fileInput.multiple = !pdfAction || pdfAction === 'merge';
   const oldPreview = $('#preview');
   if (oldPreview && !oldPreview.hidden) clearPreview();
   const body = $('#workspace-body'); body.replaceChildren();
   if (!state.files.length) {
     const empty = node('div','empty-state'); const tile = node('span','empty-icon'); tile.innerHTML = icon('layers');
     if (state.tool) empty.append(tile,node('h3','',toolName(state.tool)),
-      node('p','', 'Choose files for this tool to continue.'));
+      node('p','', pdfToolHelp[state.tool.action] || 'Choose files for this tool to continue.'));
     if (!state.tool || state.tool.action === 'convert') {
       empty.append(conversionPicker(state.tool,tool => {
         chooseTool(tool,false);
@@ -494,7 +552,10 @@ function renderWorkspace() {
   state.files.forEach((f,index) => {
     const row = node('div','file-row'); const tile = node('span','mini-icon tone-' + group);
     tile.innerHTML = icon(categories.find(c => c.id === group).icon);
-    const info = node('div','file-info'); info.append(node('strong','',f.name), node('small','',f.ext.toUpperCase() + ' · ' + bytes(f.size) + ' · Ready'));
+    const info = node('div','file-info');
+    const pageTag = f.category === 'pdf' && f.details?.pages ? ' · ' + f.details.pages + ' pages' : '';
+    const statusTag = f.category === 'pdf' && f.details?.encrypted ? 'Protected' : 'Ready';
+    info.append(node('strong','',f.name), node('small','',f.ext.toUpperCase() + ' · ' + bytes(f.size) + pageTag + ' · ' + statusTag));
     const remove = button('Remove', () => removeFile(index));
     remove.setAttribute('aria-label', 'Remove ' + f.name);
     row.append(tile,info,button('Preview', () => previewFile(f,true)),remove);
@@ -517,8 +578,16 @@ function renderWorkspace() {
   const form = node('form','settings'); form.id = 'settings-form';
   const action = state.tool?.action || 'convert';
   right.append(node('h3','',action === 'convert' ? 'Conversion settings' : editNames[action]));
+  if (pdfToolHelp[action]) right.append(node('p','muted',pdfToolHelp[action]));
   form.append(input('action','hidden',action));
   let blocked = false;
+  let validateForm = null;
+  const hasEncrypted = state.files.some(f => f.details?.encrypted);
+  const appendUnlockSwitch = () => {
+    if (state.files.length === 1) {
+      form.append(button('Switch to Unlock PDF', () => chooseTool({action:'unlock',from:'pdf',to:null}, false)));
+    }
+  };
   if (action === 'convert') {
     const choices = commonOutputs();
     if (!choices.includes(state.format)) state.format = choices[0];
@@ -528,7 +597,7 @@ function renderWorkspace() {
       if (first) state.format = first;
     }
     const fmt = input('format','hidden',state.format || '');
-    blocked = !choices.length || (requiresOffice(state.format) && !state.office);
+    blocked = hasEncrypted || !choices.length || (requiresOffice(state.format) && !state.office);
     const background = field('Image background',input('background','color','#ffffff'));
     background.hidden = !['jpg','pdf'].includes(state.format) || group !== 'image';
     const selected = state.tool?.action === 'convert' && state.tool.to === state.format
@@ -543,11 +612,16 @@ function renderWorkspace() {
         $('#workspace-body .picker-trigger')?.focus({preventScroll:true});
         return;
       }
-      fmt.value = tool.to; convert.disabled = !state.office && requiresOffice(tool.to);
+      fmt.value = tool.to; convert.disabled = hasEncrypted || (!state.office && requiresOffice(tool.to));
       background.hidden = !['jpg','pdf'].includes(state.format) || group !== 'image';
     }),fmt);
     form.append(background);
-    if (blocked) form.append(node('p','muted',choices.length ? 'LibreOffice is required for this conversion.' : 'These files have no common output format.'));
+    if (hasEncrypted) {
+      form.append(node('p','field-error','Password-protected PDFs must be unlocked first.'));
+      appendUnlockSwitch();
+    } else if (blocked) {
+      form.append(node('p','muted',choices.length ? 'LibreOffice is required for this conversion.' : 'These files have no common output format.'));
+    }
   } else if (action === 'resize_image') {
     const pair = node('div','field-pair');
     const w = input('width','number','','Auto'); w.min = 1; w.max = 20000;
@@ -573,20 +647,89 @@ function renderWorkspace() {
       form.append(field('Quality preset',preset),field('Quality (%)',quality));
       if (action === 'compress_image') form.append(node('p','muted','PNG optimization is lossless. Actual savings vary by file.'));
     }
-  } else if (action === 'split') form.append(field('Ranges, separated by semicolons',input('ranges','text','','1-3; 4-6')));
-  else if (['extract','rearrange'].includes(action)) form.append(field('Page order',input('pages','text','','3, 1, 2')));
+  } else if (action === 'split') {
+    const ranges = input('ranges','text','','1-3; 4-6'); ranges.required = true;
+    form.append(field('Ranges, separated by semicolons',ranges));
+  } else if (['extract','rearrange'].includes(action)) {
+    const pages = input('pages','text','',action === 'extract' ? '1, 3-5' : '3, 1, 2'); pages.required = true;
+    form.append(field(action === 'extract' ? 'Pages to extract' : 'New page order',pages));
+  }
   else if (action === 'compress') form.append(field('Compression level',select('level',[['low','Low'],['medium','Medium'],['high','High']],'medium')),
     node('p','muted','Compression optimizes PDF content streams. Savings vary by file.'));
   else if (action === 'merge') form.append(node('p','muted','Files merge in the displayed order. Drag rows or use the up arrow to reorder.'));
-  if (['split','extract','rearrange','rotate','compress'].includes(action) && state.files.length !== 1) {
+  else if (action === 'lock') {
+    if (hasEncrypted) {
+      blocked = true;
+      form.append(node('p','field-error','This PDF is already password-protected.'));
+      appendUnlockSwitch();
+    } else if (state.files.length === 1) {
+      const pw = passwordField('Password','password','new-password','Enter a password',40);
+      const confirm = passwordField('Confirm password','confirm_password','new-password','Re-enter the password',40);
+      const err = node('p','field-error'); err.hidden = true; err.setAttribute('role','alert');
+      const showLiveError = () => {
+        if (pw.input.value.length > 40) {
+          err.textContent = 'Password must be 40 characters or fewer.'; err.hidden = false;
+        } else if (confirm.input.value && pw.input.value !== confirm.input.value) {
+          err.textContent = 'Passwords do not match.'; err.hidden = false;
+        } else {
+          err.textContent = ''; err.hidden = true;
+        }
+      };
+      pw.input.addEventListener('input', showLiveError);
+      confirm.input.addEventListener('input', showLiveError);
+      validateForm = () => {
+        if (!pw.input.value) {
+          err.textContent = 'Enter a password.'; err.hidden = false; pw.input.focus(); return false;
+        }
+        if (pw.input.value.length > 40) {
+          err.textContent = 'Password must be 40 characters or fewer.'; err.hidden = false; pw.input.focus(); return false;
+        }
+        if (pw.input.value !== confirm.input.value) {
+          err.textContent = 'Passwords do not match.'; err.hidden = false; confirm.input.focus(); return false;
+        }
+        err.textContent = ''; err.hidden = true;
+        return true;
+      };
+      form.append(pw.field,confirm.field,err,
+        node('p','muted','Uses AES-256 encryption (up to 40 characters).'));
+    }
+  } else if (action === 'unlock') {
+    if (state.files.length === 1 && !state.files[0].details?.encrypted) {
+      blocked = true;
+      form.append(node('p','field-error','This PDF is not password-protected.'),
+        button('Switch to Lock PDF', () => chooseTool({action:'lock',from:'pdf',to:null}, false)));
+    } else if (state.files.length === 1) {
+      const pw = passwordField('Existing password','password','current-password','Enter the PDF password');
+      const err = node('p','field-error'); err.hidden = true; err.setAttribute('role','alert');
+      pw.input.addEventListener('input', () => { err.textContent = ''; err.hidden = true; });
+      validateForm = () => {
+        if (!pw.input.value) {
+          err.textContent = 'Enter the existing password.'; err.hidden = false; pw.input.focus(); return false;
+        }
+        err.textContent = ''; err.hidden = true;
+        return true;
+      };
+      form.append(pw.field,err);
+    }
+  }
+  if (['split','extract','rearrange','rotate','compress'].includes(action) && hasEncrypted) {
+    blocked = true;
+    form.append(node('p','field-error','Password-protected PDFs must be unlocked first.'));
+    appendUnlockSwitch();
+  }
+  if (action === 'merge' && hasEncrypted) {
+    blocked = true;
+    form.append(node('p','field-error','Password-protected PDFs must be unlocked first.'));
+  }
+  if (['split','extract','rearrange','rotate','compress','lock','unlock'].includes(action) && state.files.length !== 1) {
     blocked = true; form.append(node('p','muted','Select one PDF for this tool.'));
   }
   if (action === 'merge' && state.files.length < 2) {
     blocked = true; form.append(node('p','muted','Add at least two PDFs to merge.'));
   }
-  const convert = node('button','primary-button',action === 'convert' ? 'Convert files' : 'Apply changes');
+  const convert = node('button','primary-button',action === 'convert' ? 'Convert files' : pdfToolHelp[action] ? editNames[action] : 'Apply changes');
   convert.type = 'submit'; convert.id = 'run-convert'; convert.disabled = blocked; form.append(convert);
-  form.onsubmit = e => { e.preventDefault(); runJob(form); };
+  form.onsubmit = e => { e.preventDefault(); if (!validateForm || validateForm()) runJob(form); };
   right.append(form); layout.append(left,right); body.append(layout);
 }
 async function runJob(form) {
@@ -597,6 +740,8 @@ async function runJob(form) {
   const settings = {};
   for (const key of ['width','height','percent','quality','rotate']) if (data.get(key)) settings[key] = Number(data.get(key));
   for (const key of ['background','level','pages','ranges']) if (data.get(key)) settings[key] = data.get(key);
+  if (form.elements.password) settings.password = data.get('password') ?? '';
+  if (form.elements.confirm_password) settings.confirm_password = data.get('confirm_password') ?? '';
   if (form.elements.aspect) settings.aspect = form.elements.aspect.checked;
   state.running = true; $('#run-convert').disabled = true;
   try {
@@ -610,7 +755,8 @@ async function runJob(form) {
       await request('/jobs/' + job.id + '/cancel',{method:'POST'}).catch(e => notice(e.message));
       cancel.disabled = true;
     });
-    const title = node('h3','','Conversion progress'); const track = node('div','progress-track');
+    const title = node('h3','',editNames[action] ? editNames[action] + ' progress' : 'Conversion progress');
+    const track = node('div','progress-track');
     const fill = node('div','progress-fill'); track.append(fill);
     const status = node('p','muted'); const rows = node('div');
     panel.replaceChildren(title,track,status,cancel,rows);
@@ -624,20 +770,28 @@ async function runJob(form) {
       status.textContent = titleCase(result.status) + ' · ' + result.progress + '% · ' + completed + ' completed · ' + failed + ' failed';
       rows.replaceChildren();
       result.items.forEach((item,i) => {
-        const row = node('div','result-row'); const info = node('div','file-info');
+        const row = node('div','result-row' + (item.status === 'failed' ? ' is-error' : '')); const info = node('div','file-info');
         info.append(node('strong','',item.name),node('small','',titleCase(item.status) + (item.error ? ' · ' + item.error : ''))); row.append(info);
         rows.append(row);
       });
       if (['waiting','processing'].includes(result.status)) await new Promise(r => setTimeout(r,700));
     } while (['waiting','processing'].includes(result.status));
     cancel.hidden = true;
+    if (result.status === 'failed') {
+      fill.classList.add('is-error');
+      const errorText = result.items.find(x => x.error)?.error || 'The operation could not be completed.';
+      const alertBox = node('div','job-error',errorText);
+      alertBox.setAttribute('role','alert');
+      panel.append(alertBox);
+    }
     if (result.status === 'completed') {
+      form.querySelectorAll('[data-password-input]').forEach(el => { el.value = ''; });
       result.items.forEach((item,i) => {
         if (item.status !== 'completed') return;
         const source = state.files[action === 'merge' ? 0 : i];
         const originalSize = action === 'merge' ? state.files.reduce((sum,f) => sum + f.size,0) : source.size;
         item.results.forEach(r => {
-          const entry = {...r,source,originalSize};
+          const entry = {...r,source,originalSize,action};
           state.results.set(r.id,entry);
         });
       });

@@ -63,7 +63,11 @@ export async function showPreview(container, {file, id, ext, label}) {
     } else {
       area.textContent = 'A browser preview is unavailable for this format. Download the converted file to open it.';
     }
-  } catch {
-    if (current === generation) area.textContent = 'Preview unavailable for this file.';
+  } catch (error) {
+    if (current === generation) {
+      area.textContent = error?.name === 'PasswordException'
+        ? 'Preview unavailable for password-protected PDFs.'
+        : 'Preview unavailable for this file.';
+    }
   }
 }

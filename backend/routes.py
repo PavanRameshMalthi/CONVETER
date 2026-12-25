@@ -50,7 +50,8 @@ def upload():
 
 @api.delete('/files/<fid>')
 def remove_file(fid):
-    service().remove(fid)
+    if not service().remove(fid):
+        return error('This file is currently being processed.', 409)
     return jsonify(ok=True)
 
 
@@ -80,6 +81,13 @@ def parse_settings(raw):
     settings['level'] = raw.get('level', 'medium')
     for key in ('pages', 'ranges'):
         settings[key] = str(raw.get(key, ''))[:2000]
+    for key in ('password', 'confirm_password'):
+        if key in raw and raw[key] is not None:
+            if not isinstance(raw[key], str):
+                raise ValueError('Invalid password format.')
+            if len(raw[key]) > 256:
+                raise ValueError('Password is too long.')
+            settings[key] = raw[key]
     return settings
 
 
@@ -91,6 +99,9 @@ def start_job():
     try:
         jid = service().start(data.get('files'), data.get('format'), data.get('action', 'convert'),
                               parse_settings(data.get('settings', {})))
+    except OSError:
+        current_app.logger.exception('Could not prepare conversion workspace')
+        return error('The conversion workspace is temporarily unavailable. Please try again.', 503)
     except (ValueError, TypeError, KeyError) as exc:
         return error(str(exc) if isinstance(exc, ValueError) else 'Invalid conversion options.')
     return jsonify(id=jid), 202
